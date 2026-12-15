@@ -1,12 +1,17 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// MELTING GALLERY, an entry for make.fun's best-spot-the-difference-game bounty (Node 22,
+// standard library only). The reversal rule: every difference you find melts the painting, and
+// the melt breeds a new difference. Two framed paintings hang side by side on a gallery wall;
+// clicking a difference on either panel rings it on both, raises the MELT meter, and crossing a
+// melt threshold spawns one more difference elsewhere, up to a per-painting cap, so a painting is
+// cleared only when the remaining counter reaches zero. There are 12 seeded procedural paintings
+// in 4 galleries of 3, with timers, par times, medals, limited hints, three difficulties, an
+// endless mode, and full keyboard (magnifier ring mirrored on both panels) and mouse play.
+// The game itself is this directory's game/ folder: plain static files a desktop browser loads
+// offline (game/index.html plus its ES modules, system fonts, synthesized WebAudio, no network
+// request). This program hands it in: it copies game/ and screenshots/ from beside this file to
+// /output and writes /output/dossier.json, the summary the judge reads, with the vendored
+// make.fun library. The four JPEGs in screenshots/ are real renders; 1-play.jpg, first by name,
+// is the cover.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -21,6 +26,41 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// This entry's own facts, kept beside the hand-in code so a local run says what it is handing in.
+const ENTRY = {
+  title: 'MELTING GALLERY',
+  rule: 'every difference you find melts the painting, and the melt breeds a new difference',
+  bounty: 'best-spot-the-difference-game-20261215-0400',
+  galleries: 4,
+  paintingsPerGallery: 3,
+} as const;
+
+// What each screenshot is meant to show the judge, in cover-first name order.
+const SCREENSHOT_CAPTIONS: Record<string, string> = {
+  '1-play.jpg': 'cover: mid-game, both panels, three differences ringed, counter and MELT meter visible',
+  '2-gallery.jpg': 'gallery select: all 12 paintings with progress and medals',
+  '3-late.jpg': 'a later painting: heavier melt, more markers, a bred-difference toast',
+  '4-clear.jpg': 'cleared: medal earned, finishing time against par, every marker shown',
+};
+
+/**
+ * A pre-flight note per expected screenshot plus one line naming the entry, so a local run shows
+ * at a glance whether the cover-first set is complete. Warnings only: buildDossier below remains
+ * the one authority that refuses an entry, so this never changes what gets handed in.
+ */
+function meltingGalleryPreflight(root: string): string[] {
+  const notes: string[] = [];
+  for (const [name, caption] of Object.entries(SCREENSHOT_CAPTIONS)) {
+    const present = existsSync(join(root, 'screenshots', name));
+    notes.push(`${present ? 'ok' : 'MISSING'} screenshots/${name} - ${caption}`);
+  }
+  const paintings = ENTRY.galleries * ENTRY.paintingsPerGallery;
+  notes.push(`${ENTRY.title} (${ENTRY.bounty}): ${paintings} paintings in ${ENTRY.galleries} galleries; ${ENTRY.rule}.`);
+  return notes;
+}
+
+for (const note of meltingGalleryPreflight(here)) console.log(`main.ts: ${note}`);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
@@ -43,6 +83,7 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  console.log(`main.ts: ${ENTRY.title} handed in - dossier.json written to ${out} with no refusal.`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
